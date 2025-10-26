@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIC16F84A - الدليل المستقبلي المتطور</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #000; color: #fff; overflow-x: hidden; }
+        .holographic-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at 20% 50%, rgba(0, 255, 255, 0.1) 0%, transparent 50%), radial-gradient(circle at 80% 50%, rgba(255, 0, 255, 0.1) 0%, transparent 50%); animation: holoShift 15s ease-in-out infinite; z-index: -1; }
+        @keyframes holoShift { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(50px, 30px) scale(1.1); } }
+        .grid-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-image: linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px); background-size: 50px 50px; z-index: -1; animation: gridMove 20s linear infinite; }
+        @keyframes gridMove { 0% { transform: perspective(500px) rotateX(60deg) translateY(0); } 100% { transform: perspective(500px) rotateX(60deg) translateY(50px); } }
+        
+        #languageScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #000 0%, #0a0a2e 50%, #000 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1001; opacity: 1; transition: opacity 1.5s; }
+        #languageScreen.hide { opacity: 0; pointer-events: none; z-index: 0; }
+        .language-title { font-size: clamp(2rem, 5vw, 4rem); font-weight: 100; letter-spacing: clamp(4px, 1vw, 12px); margin-bottom: clamp(40px, 5vh, 80px); background: linear-gradient(90deg, #00ffff, #ff00ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 40px rgba(0, 255, 255, 0.5); animation: fadeInScale 1.5s ease-out; text-align: center; padding: 0 20px; }
+        @keyframes fadeInScale { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+        .language-buttons { display: flex; flex-direction: column; gap: clamp(20px, 3vh, 30px); animation: fadeInUp 1.5s ease-out 0.5s backwards; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(50px); } to { opacity: 1; transform: translateY(0); } }
+        .language-btn { padding: clamp(15px, 2vh, 25px) clamp(40px, 8vw, 80px); font-size: clamp(1.2rem, 2.5vw, 2rem); font-weight: 300; letter-spacing: clamp(2px, 0.5vw, 4px); background: linear-gradient(135deg, rgba(0, 255, 255, 0.1), rgba(255, 0, 255, 0.1)); backdrop-filter: blur(10px); border: 2px solid rgba(0, 255, 255, 0.3); border-radius: 50px; color: #00ffff; cursor: pointer; transition: all 0.4s ease; position: relative; overflow: hidden; min-width: clamp(200px, 40vw, 300px); text-align: center; }
+        .language-btn::before { content: ''; position: absolute; top: 50%; left: 50%; width: 0; height: 0; border-radius: 50%; background: rgba(0, 255, 255, 0.2); transform: translate(-50%, -50%); transition: width 0.6s, height 0.6s; }
+        .language-btn:hover::before { width: 400px; height: 400px; }
+        .language-btn:hover { background: rgba(0, 255, 255, 0.2); border-color: #00ffff; transform: translateY(-5px) scale(1.05); box-shadow: 0 20px 50px rgba(0, 255, 255, 0.4), inset 0 0 30px rgba(0, 255, 255, 0.1); }
+
+        #splashScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #000 0%, #0a0a2e 50%, #000 100%); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; opacity: 0; transition: opacity 1.5s; }
+        #splashScreen.show { display: flex; opacity: 1; }
+        #splashScreen.hide { opacity: 0; pointer-events: none; }
+        .welcome-text { font-size: clamp(3rem, 10vw, 8rem); font-weight: 100; letter-spacing: clamp(8px, 2vw, 20px); background: linear-gradient(90deg, #00ffff, #ff00ff, #00ff9d, #00ffff); background-size: 300% 300%; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: gradientFlow 3s ease infinite; text-shadow: 0 0 80px rgba(0, 255, 255, 0.5); text-align: center; padding: 0 20px; }
+        @keyframes gradientFlow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+        .click-hint { position: absolute; bottom: clamp(40px, 8vh, 80px); font-size: clamp(0.8rem, 1.5vw, 1rem); letter-spacing: clamp(2px, 0.5vw, 4px); color: #00ffff; opacity: 0; animation: fadeInPulse 2s ease-out 1s forwards; text-transform: uppercase; text-align: center; padding: 0 20px; }
+        @keyframes fadeInPulse { 0% { opacity: 0; transform: translateY(20px); } 50% { opacity: 1; transform: translateY(0); } 100% { opacity: 0.7; } }
+
+        #introScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 999; opacity: 0; transition: opacity 1.5s; padding: 20px; }
+        #introScreen.show { display: flex; opacity: 1; }
+        #introScreen.hide { opacity: 0; pointer-events: none; }
+        .author-name { font-size: clamp(2rem, 6vw, 5rem); font-weight: 200; letter-spacing: clamp(4px, 1vw, 8px); margin: clamp(20px, 4vh, 40px) 0; background: linear-gradient(90deg, #ff00ff, #00ffff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 50px rgba(255, 0, 255, 0.5); text-align: center; }
+        .research-title { font-size: clamp(1rem, 3vw, 2rem); font-weight: 300; letter-spacing: clamp(1px, 0.5vw, 3px); color: #00ff9d; text-shadow: 0 0 30px rgba(0, 255, 157, 0.5); text-align: center; }
+
+        #mainContent { opacity: 0; transition: opacity 1.5s; }
+        #mainContent.show { opacity: 1; }
+        header { background: linear-gradient(135deg, rgba(0, 255, 255, 0.1), rgba(255, 0, 255, 0.1)); backdrop-filter: blur(20px); border: 1px solid rgba(0, 255, 255, 0.2); color: white; padding: clamp(30px, 5vh, 60px) clamp(15px, 3vw, 20px); text-align: center; box-shadow: 0 20px 60px rgba(0, 255, 255, 0.3), inset 0 0 60px rgba(0, 255, 255, 0.05); margin: clamp(10px, 2vw, 20px); border-radius: clamp(15px, 2vw, 20px); position: relative; }
+        header h1 { font-size: clamp(2rem, 6vw, 4em); margin-bottom: clamp(10px, 2vh, 20px); background: linear-gradient(90deg, #00ffff, #ff00ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 40px rgba(0, 255, 255, 0.5); letter-spacing: clamp(2px, 0.5vw, 4px); }
+        header p { font-size: clamp(1rem, 2.5vw, 1.5em); color: #00ff9d; letter-spacing: clamp(1px, 0.3vw, 2px); text-shadow: 0 0 20px rgba(0, 255, 157, 0.5); }
+        
+        /* Theme Switcher */
+        .theme-switcher { position: absolute; top: 20px; left: 20px; display: flex; gap: 10px; z-index: 100; }
+        .theme-btn { width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(0, 255, 255, 0.3); cursor: pointer; transition: all 0.3s; position: relative; overflow: hidden; }
+        .theme-btn::before { content: ''; position: absolute; top: 50%; left: 50%; width: 0; height: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.3); transform: translate(-50%, -50%); transition: width 0.3s, height 0.3s; }
+        .theme-btn:hover::before { width: 60px; height: 60px; }
+        .theme-btn.active { border-width: 3px; box-shadow: 0 0 20px currentColor; }
+        .theme-cyberpunk { background: linear-gradient(135deg, #00ffff, #ff00ff); }
+        .theme-matrix { background: linear-gradient(135deg, #00ff00, #003300); }
+        .theme-neon { background: linear-gradient(135deg, #ff1493, #00bfff, #9400d3); }
+        .theme-minimal { background: linear-gradient(135deg, #ffffff, #cccccc); }
+        
+        /* Sound Toggle */
+        .sound-toggle { position: absolute; top: 20px; right: 20px; padding: 12px 24px; background: rgba(0, 255, 255, 0.1); border: 2px solid rgba(0, 255, 255, 0.3); border-radius: 25px; cursor: pointer; color: #00ffff; font-size: 1rem; transition: all 0.3s; backdrop-filter: blur(10px); z-index: 100; }
+        .sound-toggle:hover { background: rgba(0, 255, 255, 0.2); box-shadow: 0 0 20px rgba(0, 255, 255, 0.5); }
+        
+        nav { background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(20px); border: 1px solid rgba(0, 255, 255, 0.2); padding: clamp(20px, 4vw, 35px); margin: clamp(15px, 3vw, 25px); border-radius: clamp(15px, 2vw, 20px); box-shadow: 0 10px 40px rgba(0, 255, 255, 0.2); }
+        nav ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); justify-items: center; align-items: center; gap: 15px; width: 100%; }
+        nav li { width: 100%; display: flex; justify-content: center; }
+        nav a { color: #00ffff; text-decoration: none; padding: 14px 18px; border: 2px solid #00ffff; border-radius: 25px; transition: all 0.4s ease; font-weight: 700; letter-spacing: 0.8px; position: relative; overflow: hidden; font-size: clamp(0.8rem, 1.3vw, 1rem); text-align: center; display: inline-block; width: 100%; max-width: 180px; }
+        nav a::before { content: ''; position: absolute; top: 50%; left: 50%; width: 0; height: 0; border-radius: 50%; background: rgba(0, 255, 255, 0.2); transform: translate(-50%, -50%); transition: width 0.6s, height 0.6s; }
+        nav a:hover::before { width: 300px; height: 300px; }
+        nav a:hover { background: rgba(0, 255, 255, 0.1); box-shadow: 0 0 30px rgba(0, 255, 255, 0.5), inset 0 0 20px rgba(0, 255, 255, 0.2); transform: translateY(-3px); }
+        .container { max-width: 1200px; margin: 0 auto; padding: clamp(10px, 2vw, 20px); }
+        section { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(0, 255, 255, 0.2); margin: clamp(15px, 3vw, 30px) clamp(10px, 2vw, 20px); padding: clamp(25px, 4vw, 50px); border-radius: clamp(15px, 2vw, 20px); box-shadow: 0 20px 60px rgba(0, 255, 255, 0.2), inset 0 0 60px rgba(0, 255, 255, 0.03); animation: sectionFloat 6s ease-in-out infinite; }
+        @keyframes sectionFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        h2 { color: #00ffff; margin-bottom: clamp(15px, 3vh, 30px); border-bottom: 3px solid #00ffff; padding-bottom: clamp(10px, 2vh, 20px); font-size: clamp(1.5rem, 4vw, 2.5em); letter-spacing: clamp(1px, 0.3vw, 2px); text-shadow: 0 0 30px rgba(0, 255, 255, 0.5); position: relative; }
+        h2::after { content: ''; position: absolute; bottom: -3px; left: 0; width: clamp(50px, 10vw, 100px); height: 3px; background: #ff00ff; box-shadow: 0 0 20px rgba(255, 0, 255, 0.8); }
+        h3 { color: #ff00ff; margin-top: clamp(15px, 3vh, 30px); margin-bottom: clamp(10px, 2vh, 20px); font-size: clamp(1.2rem, 3vw, 1.8em); letter-spacing: clamp(0.5px, 0.2vw, 1px); text-shadow: 0 0 20px rgba(255, 0, 255, 0.5); }
+        p { line-height: 1.8; color: #ccc; margin: clamp(10px, 2vh, 20px) 0; font-size: clamp(0.9rem, 2vw, 1.1em); }
+        .specs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(200px, 30vw, 280px), 1fr)); gap: clamp(15px, 2vw, 25px); margin: clamp(20px, 4vh, 40px) 0; }
+        .spec-card { background: linear-gradient(135deg, rgba(0, 255, 255, 0.1), rgba(255, 0, 255, 0.1)); backdrop-filter: blur(10px); border: 2px solid rgba(0, 255, 255, 0.3); padding: clamp(20px, 3vw, 30px); border-radius: clamp(10px, 1.5vw, 15px); text-align: center; transition: all 0.5s ease; position: relative; overflow: hidden; transform-style: preserve-3d; perspective: 1000px; }
+        .spec-card::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: linear-gradient(45deg, transparent, rgba(0, 255, 255, 0.1), transparent); transform: rotate(45deg); transition: all 0.6s; }
+        .spec-card:hover::before { animation: cardShine 1.5s infinite; }
+        @keyframes cardShine { 0% { transform: translateX(-100%) rotate(45deg); } 100% { transform: translateX(100%) rotate(45deg); } }
+        .spec-card:hover { transform: translateY(-15px) scale(1.05) rotateY(10deg); box-shadow: 0 20px 50px rgba(0, 255, 255, 0.4), inset 0 0 40px rgba(0, 255, 255, 0.1); border-color: #00ffff; }
+        .spec-card h4 { font-size: clamp(1rem, 2vw, 1.3em); margin-bottom: clamp(8px, 1.5vh, 15px); color: #00ff9d; letter-spacing: clamp(0.5px, 0.1vw, 1px); }
+        .spec-card p { font-size: clamp(1.2rem, 3vw, 2em); font-weight: bold; background: linear-gradient(90deg, #00ffff, #ff00ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        table { width: 100%; border-collapse: collapse; margin: clamp(15px, 3vh, 30px) 0; border: 1px solid rgba(0, 255, 255, 0.2); }
+        table th { background: linear-gradient(135deg, rgba(0, 255, 255, 0.2), rgba(255, 0, 255, 0.2)); color: #00ffff; padding: clamp(12px, 2vh, 20px); text-align: right; font-weight: 600; letter-spacing: clamp(0.5px, 0.1vw, 1px); border: 1px solid rgba(0, 255, 255, 0.3); font-size: clamp(0.8rem, 1.5vw, 1rem); }
+        table td { padding: clamp(10px, 2vh, 18px) clamp(12px, 2vw, 20px); border: 1px solid rgba(0, 255, 255, 0.1); color: #ccc; font-size: clamp(0.8rem, 1.5vw, 0.95rem); }
+        table tr:hover { background: rgba(0, 255, 255, 0.05); }
+        .features-list, .applications-list { list-style: none; }
+        .features-list li, .applications-list li { padding: clamp(12px, 2vh, 20px); margin: clamp(8px, 1.5vh, 15px) 0; background: linear-gradient(135deg, rgba(0, 255, 255, 0.05), rgba(255, 0, 255, 0.05)); border-right: 4px solid #00ffff; border-radius: clamp(8px, 1vw, 10px); transition: all 0.4s ease; line-height: 1.8; backdrop-filter: blur(10px); font-size: clamp(0.85rem, 1.8vw, 1rem); }
+        .features-list li:hover, .applications-list li:hover { background: linear-gradient(135deg, rgba(0, 255, 255, 0.1), rgba(255, 0, 255, 0.1)); transform: translateX(-10px); box-shadow: 0 10px 30px rgba(0, 255, 255, 0.3); border-right-color: #ff00ff; }
+        footer { background: rgba(0, 0, 0, 0.9); border-top: 2px solid rgba(0, 255, 255, 0.3); color: #00ffff; text-align: center; padding: clamp(20px, 4vh, 40px); margin-top: clamp(30px, 6vh, 60px); letter-spacing: clamp(0.5px, 0.1vw, 1px); font-size: clamp(0.85rem, 1.5vw, 1rem); }
+        .particle { position: fixed; width: clamp(2px, 0.5vw, 4px); height: clamp(2px, 0.5vw, 4px); background: #00ffff; border-radius: 50%; box-shadow: 0 0 10px #00ffff; pointer-events: none; animation: floatParticle 15s infinite; z-index: 1; }
+        @keyframes floatParticle { 0% { transform: translateY(100vh) translateX(0); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(-100vh) translateX(100px); opacity: 0; } }
+        
+        .comprehensive-section { background: rgba(0, 0, 0, 0.85) !important; backdrop-filter: blur(20px); border: 3px solid rgba(0, 255, 255, 0.5) !important; margin: 50px 20px !important; padding: 60px 50px !important; border-radius: 25px !important; box-shadow: 0 0 40px rgba(0, 255, 255, 0.4), 0 0 80px rgba(0, 255, 255, 0.2), 0 0 120px rgba(0, 255, 255, 0.1), inset 0 0 60px rgba(0, 255, 255, 0.08) !important; animation: glowPulse 4s ease-in-out infinite; }
+        @keyframes glowPulse { 0%, 100% { box-shadow: 0 0 40px rgba(0, 255, 255, 0.4), 0 0 80px rgba(0, 255, 255, 0.2), 0 0 120px rgba(0, 255, 255, 0.1), inset 0 0 60px rgba(0, 255, 255, 0.08); } 50% { box-shadow: 0 0 60px rgba(0, 255, 255, 0.6), 0 0 120px rgba(0, 255, 255, 0.35), 0 0 180px rgba(0, 255, 255, 0.15), inset 0 0 80px rgba(0, 255, 255, 0.12); } }
+        .comprehensive-section h2 { font-weight: 900 !important; font-size: 2.8em !important; color: #00ffff !important; text-shadow: 0 0 50px rgba(0, 255, 255, 0.8); margin-bottom: 30px !important; letter-spacing: 4px; text-transform: uppercase; text-align: center; }
+        .comprehensive-section h3 { font-weight: 800 !important; color: #00ffff !important; text-shadow: 0 0 30px rgba(0, 255, 255, 0.7); margin-top: 40px !important; margin-bottom: 30px !important; font-size: 1.8em !important; letter-spacing: 2px; border-bottom: 2px solid rgba(0, 255, 255, 0.3); padding-bottom: 15px; }
+        .comprehensive-section p { font-weight: 700 !important; line-height: 2 !important; color: #e8e8e8 !important; font-size: 1.1em !important; margin: 20px 0 !important; text-align: justify; }
+        .comprehensive-section strong { color: #00ffff !important; font-weight: 900; text-shadow: 0 0 20px rgba(0, 255, 255, 0.9); }
+        .subsection { background: linear-gradient(135deg, rgba(0, 255, 255, 0.08), rgba(0, 255, 255, 0.03)); border-right: 5px solid rgba(0, 255, 255, 0.7); padding: 30px 35px; margin: 30px 0; border-radius: 12px; backdrop-filter: blur(15px); box-shadow: 0 5px 20px rgba(0, 255, 255, 0.1), inset 0 0 20px rgba(0, 255, 255, 0.03); }
+        .subsection h4 { font-weight: 900 !important; color: #00ff9d; font-size: 1.5em; margin-bottom: 20px; text-shadow: 0 0 20px rgba(0, 255, 157, 0.7); letter-spacing: 1px; }
+        .subsection p { font-weight: 700 !important; margin: 15px 0; color: #d8d8d8 !important; line-height: 1.9; }
+        .subsection ul { list-style: none; margin-left: 30px; }
+        .subsection li { font-weight: 700 !important; margin: 18px 0; position: relative; padding-left: 35px; line-height: 1.9; color: #d8d8d8; }
+        .subsection li::before { content: "▪"; color: #00ffff; font-weight: 900; position: absolute; left: 0; text-shadow: 0 0 15px rgba(0, 255, 255, 0.9); font-size: 1.3em; }
+        .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; margin: 40px 0; padding: 30px 0; }
+        .feature-card { background: linear-gradient(135deg, rgba(0, 255, 255, 0.12), rgba(0, 255, 255, 0.05)); border: 2px solid rgba(0, 255, 255, 0.4); padding: 30px; border-radius: 18px; backdrop-filter: blur(15px); transition: all 0.6s ease; position: relative; overflow: hidden; }
+        .feature-card::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.3), transparent); transition: left 1s; }
+        .feature-card:hover::before { left: 100%; }
+        .feature-card:hover { transform: translateY(-15px) scale(1.05); box-shadow: 0 0 50px rgba(0, 255, 255, 0.5), inset 0 0 40px rgba(0, 255, 255, 0.15); border-color: #00ffff; }
+        .feature-card h4 { font-weight: 900 !important; color: #00ff9d; font-size: 1.3em; margin-bottom: 15px; text-shadow: 0 0 15px rgba(0, 255, 157, 0.7); }
+        .feature-card p { font-weight: 700 !important; color: #d0d0d0; line-height: 1.8; }
+        .content-table { width: 100%; border-collapse: collapse; margin: 25px 0; border: 2px solid rgba(0, 255, 255, 0.4); }
+        .content-table th { background: linear-gradient(135deg, rgba(0, 255, 255, 0.3), rgba(0, 255, 255, 0.15)); color: #00ffff; padding: 20px; text-align: right; font-weight: 900; border: 1px solid rgba(0, 255, 255, 0.3); font-size: 1.1em; text-shadow: 0 0 15px rgba(0, 255, 255, 0.7); letter-spacing: 1px; }
+        .content-table td { padding: 18px 20px; border: 1px solid rgba(0, 255, 255, 0.2); color: #d0d0d0; font-weight: 700; line-height: 1.7; }
+        .content-table tr:hover { background: rgba(0, 255, 255, 0.12); }
+        
+        /* NEW: Interactive Circuit */
+        #interactiveCircuit { background: rgba(0, 0, 0, 0.9); border: 2px solid rgba(0, 255, 255, 0.4); padding: 40px; border-radius: 20px; margin: 30px 0; text-align: center; }
+        .circuit-container { position: relative; max-width: 600px; margin: 0 auto; padding: 30px; background: linear-gradient(135deg, rgba(0, 255, 255, 0.05), rgba(255, 0, 255, 0.05)); border-radius: 15px; }
+        .chip { width: 200px; height: 400px; background: linear-gradient(135deg, #1a1a2e, #0f0f1e); border: 3px solid #00ffff; border-radius: 10px; margin: 0 auto; position: relative; box-shadow: 0 0 30px rgba(0, 255, 255, 0.5); }
+        .pin { width: 30px; height: 15px; background: #888; border: 2px solid #00ffff; position: absolute; cursor: pointer; transition: all 0.3s; font-size: 0.7rem; display: flex; align-items: center; justify-content: center; color: #00ffff; }
+        .pin:hover { background: #00ffff; color: #000; transform: scale(1.2); box-shadow: 0 0 15px #00ffff; }
+        .pin.active { background: #ff00ff; border-color: #ff00ff; box-shadow: 0 0 20px #ff00ff; }
+        .pin-left { left: -32px; border-radius: 5px 0 0 5px; }
+        .pin-right { right: -32px; border-radius: 0 5px 5px 0; }
+        .pin-info { position: absolute; bottom: -120px; left: 50%; transform: translateX(-50%); background: rgba(0, 255, 255, 0.1); border: 2px solid #00ffff; padding: 15px 25px; border-radius: 10px; min-width: 250px; opacity: 0; pointer-events: none; transition: opacity 0.3s; backdrop-filter: blur(10px); }
+        .pin-info.show { opacity: 1; }
+        
+        /* NEW: Code Playground */
+        #codePlayground { background: rgba(0, 0, 0, 0.9); border: 2px solid rgba(0, 255, 255, 0.4); padding: 40px; border-radius: 20px; margin: 30px 0; }
+        .code-editor { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .editor-panel { background: #0a0a0a; border: 2px solid rgba(0, 255, 255, 0.3); border-radius: 10px; padding: 20px; }
+        .editor-header { color: #00ffff; font-weight: bold; margin-bottom: 15px; font-size: 1.2rem; display: flex; justify-content: space-between; align-items: center; }
+        textarea { width: 100%; min-height: 300px; background: #000; color: #00ff00; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 5px; padding: 15px; font-family: 'Courier New', monospace; font-size: 0.9rem; resize: vertical; }
+        .output-area { width: 100%; min-height: 300px; background: #000; color: #00ffff; border: 1px solid rgba(0, 255, 255, 0.2); border-radius: 5px; padding: 15px; font-family: 'Courier New', monospace; font-size: 0.9rem; overflow-y: auto; }
+        .code-btn { padding: 10px 20px; background: rgba(0, 255, 255, 0.2); border: 2px solid #00ffff; border-radius: 5px; color: #00ffff; cursor: pointer; transition: all 0.3s; font-weight: bold; }
+        .code-btn:hover { background: rgba(0, 255, 255, 0.4); box-shadow: 0 0 15px rgba(0, 255, 255, 0.5); }
+        
+        /* NEW: Virtual Lab */
+        #virtualLab { background: rgba(0, 0, 0, 0.9); border: 2px solid rgba(0, 255, 255, 0.4); padding: 40px; border-radius: 20px; margin: 30px 0; text-align: center; }
+        .lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; margin-top: 30px; }
+        .lab-component { background: linear-gradient(135deg, rgba(0, 255, 255, 0.1), rgba(255, 0, 255, 0.1)); border: 2px solid rgba(0, 255, 255, 0.3); padding: 30px; border-radius: 15px; }
+        .led-matrix { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin: 20px 0; }
+        .led { width: 30px; height: 30px; background: #333; border: 2px solid #555; border-radius: 50%; transition: all 0.3s; cursor: pointer; }
+        .led.on { background: #00ffff; box-shadow: 0 0 20px #00ffff, inset 0 0 10px #fff; border-color: #00ffff; }
+        .motor-sim { width: 100px; height: 100px; border: 5px solid #00ffff; border-radius: 50%; margin: 20px auto; position: relative; transition: transform 0.1s; }
+        .motor-sim::after { content: ''; position: absolute; top: 45%; left: 5px; right: 5px; height: 10px; background: #ff00ff; }
+        .motor-sim.running { animation: motorSpin 1s linear infinite; }
+        @keyframes motorSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .sensor-display { font-size: 3rem; color: #00ffff; margin: 20px 0; font-weight: bold; text-shadow: 0 0 20px rgba(0, 255, 255, 0.8); }
+        
+        /* NEW: Data Visualization */
+        #dataVisualization { background: rgba(0, 0, 0, 0.9); border: 2px solid rgba(0, 255, 255, 0.4); padding: 40px; border-radius: 20px; margin: 30px 0; }
+        .chart-container { background: rgba(0, 0, 0, 0.5); border: 2px solid rgba(0, 255, 255, 0.2); border-radius: 10px; padding: 20px; margin: 20px 0; min-height: 300px; }
+        .bar-chart { display: flex; align-items: flex-end; justify-content: space-around; height: 250px; gap: 20px; }
+        .bar { width: 60px; background: linear-gradient(to top, #00ffff, #ff00ff); border-radius: 5px 5px 0 0; position: relative; transition: all 0.5s; box-shadow: 0 0 20px rgba(0, 255, 255, 0.5); }
+        .bar:hover { filter: brightness(1.5); transform: scale(1.1); }
+        .bar-label { position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); color: #00ffff; font-size: 0.8rem; white-space: nowrap; }
+        .bar-value { position: absolute; top: -25px; left: 50%; transform: translateX(-50%); color: #ff00ff; font-weight: bold; }
+        
+        /* NEW: Comparison Tool */
+        #comparisonTool { background: rgba(0, 0, 0, 0.9); border: 2px solid rgba(0, 255, 255, 0.4); padding: 40px; border-radius: 20px; margin: 30px 0; }
+        .comparison-filters { display: flex; gap: 15px; margin-bottom: 30px; flex-wrap: wrap; justify-content: center; }
+        .filter-btn { padding: 12px 24px; background: rgba(0, 255, 255, 0.1); border: 2px solid rgba(0, 255, 255, 0.3); border-radius: 25px; color: #00ffff; cursor: pointer; transition: all 0.3s; }
+        .filter-btn:hover, .filter-btn.active { background: rgba(0, 255, 255, 0.3); border-color: #00ffff; box-shadow: 0 0 20px rgba(0, 255, 255, 0.5); }
+        
+        /* NEW: AI Chatbot */
+        #aiChatbot { position: fixed; bottom: 30px; right: 30px; width: 400px; max-height: 600px; background: rgba(0, 0, 0, 0.95); border: 2px solid rgba(0, 255, 255, 0.5); border-radius: 20px; box-shadow: 0 10px 50px rgba(0, 255, 255, 0.3); z-index: 1000; display: none; flex-direction: column; }
+        #aiChatbot.show { display: flex; }
+        .chatbot-header { background: linear-gradient(135deg, rgba(0, 255, 255, 0.3), rgba(255, 0, 255, 0.3)); padding: 20px; border-radius: 18px 18px 0 0; display: flex; justify-content: space-between; align-items: center; }
+        .chatbot-messages { flex: 1; overflow-y: auto; padding: 20px; max-height: 400px; }
+        .chat-message { margin: 15px 0; padding: 12px 18px; border-radius: 15px; max-width: 80%; }
+        .chat-message.user { background: rgba(0, 255, 255, 0.2); margin-left: auto; text-align: right; }
+        .chat-message.bot { background: rgba(255, 0, 255, 0.2); }
+        .chatbot-input { display: flex; padding: 15px; border-top: 1px solid rgba(0, 255, 255, 0.3); }
+        .chatbot-input input { flex: 1; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(0, 255, 255, 0.3); border-radius: 20px; padding: 12px 20px; color: #fff; }
+        .chatbot-toggle { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; background: linear-gradient(135deg, #00ffff, #ff00ff); border-radius: 50%; border: none; cursor: pointer; box-shadow: 0 5px 25px rgba(0, 255, 255, 0.5); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; z-index: 999; transition: all 0.3s; }
+        .chatbot-toggle:hover { transform: scale(1.1); box-shadow: 0 8px 35px rgba(0, 255, 255, 0.7); }
+        
+        body.en { direction: ltr; }
+        body.en .comprehensive-section { border-right: 5px solid rgba(0, 255, 255, 0.7); border-left: none; }
+        body.en .subsection { border-left: 5px solid rgba(0, 255, 255, 0.7); border-right: none; }
+        body.en .features-list li, body.en .applications-list li { border-right: none; border-left: 4px solid #00ffff; }
+        body.en .features-list li:hover, body.en .applications-list li:hover { transform: translateX(10px); border-left-color: #ff00ff; }
+        body.en table th, body.en table td { text-align: left; }
+        body.en .content-table th { text-align: left; }
+        
+        /* Theme Variations */
+        body.theme-matrix .holographic-bg { background: radial-gradient(circle at 20% 50%, rgba(0, 255, 0, 0.1) 0%, transparent 50%), radial-gradient(circle at 80% 50%, rgba(0, 100, 0, 0.1) 0%, transparent 50%); }
+        body.theme-matrix .grid-overlay { background-image: linear-gradient(rgba(0, 255, 0, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 255, 0, 0.03) 1px, transparent 1px); }
+        body.theme-matrix h2, body.theme-matrix nav a, body.theme-matrix .spec-card h4 { color: #00ff00 !important; }
+        body.theme-matrix .particle { background: #00ff00; box-shadow: 0 0 10px #00ff00; }
+        
+        body.theme-neon .holographic-bg { background: radial-gradient(circle at 20% 50%, rgba(255, 20, 147, 0.1) 0%, transparent 50%), radial-gradient(circle at 80% 50%, rgba(148, 0, 211, 0.1) 0%, transparent 50%); }
+        body.theme-neon h1, body.theme-neon h2 { background: linear-gradient(90deg, #ff1493, #00bfff, #9400d3) !important; -webkit-background-clip: text !important; -webkit-text-fill-color: transparent !important; }
+        
+        body.theme-minimal { background: #f5f5f5; color: #333; }
+        body.theme-minimal .holographic-bg { background: radial-gradient(circle at 20% 50%, rgba(200, 200, 200, 0.1) 0%, transparent 50%), radial-gradient(circle at 80% 50%, rgba(150, 150, 150, 0.1) 0%, transparent 50%); }
+        body.theme-minimal section { background: rgba(255, 255, 255, 0.9); color: #333; }
+        body.theme-minimal h2, body.theme-minimal h3, body.theme-minimal p { color: #333 !important; }
+        
+        @media (max-width: 1024px) { 
+            nav ul { grid-template-columns: repeat(3, 1fr); } 
+            #aiChatbot { width: 90%; right: 5%; }
+            .code-editor { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) { 
+            nav ul { grid-template-columns: repeat(2, 1fr); gap: 12px; } 
+            nav { padding: clamp(15px, 3vw, 25px); } 
+            nav a { padding: 12px 15px; font-size: 0.85rem; }
+            .theme-switcher { flex-wrap: wrap; }
+            .lab-grid { grid-template-columns: 1fr; }
+            .chatbot-toggle { width: 50px; height: 50px; font-size: 1.2rem; }
+        }
+        @media (max-width: 480px) { 
+            nav ul { grid-template-columns: 1fr; gap: 10px; } 
+            nav { padding: 15px; } 
+            nav a { padding: 12px 15px; font-size: 0.8rem; width: 100%; } 
+            .language-buttons { width: 90%; } 
+            .language-btn { width: 100%; }
+            .theme-switcher { top: 70px; }
+            .sound-toggle { top: 70px; padding: 10px 15px; font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="holographic-bg"></div>
+    <div class="grid-overlay"></div>
+
+    <div id="languageScreen">
+        <div class="language-title">Select Language / اختر اللغة</div>
+        <div class="language-buttons">
+            <button class="language-btn" data-lang="ar"><span>🇩🇿 العربية</span></button>
+            <button class="language-btn" data-lang="en"><span>🇬🇧 English</span></button>
+        </div>
+    </div>
+
+    <div id="splashScreen">
+        <div class="welcome-text">Welcome</div>
+        <div class="click-hint">Click to continue ◆</div>
+    </div>
+
+    <div id="introScreen">
+        <div class="author-name" id="authorName"></div>
+        <div class="research-title" id="researchTitle"></div>
+        <div class="click-hint" style="bottom: 60px; opacity: 0; animation: fadeInPulse 2s ease-out 2s forwards;">Click to explore ◆</div>
+    </div>
+
+    <div id="mainContent">
+        <header>
+            <div class="theme-switcher">
+                <div class="theme-btn theme-cyberpunk active" data-theme="cyberpunk" title="Cyberpunk"></div>
+                <div class="theme-btn theme-matrix" data-theme="matrix" title="Matrix"></div>
+                <div class="theme-btn theme-neon" data-theme="neon" title="Neon 80s"></div>
+                <div class="theme-btn theme-minimal" data-theme="minimal" title="Minimal"></div>
+            </div>
+            <button class="sound-toggle" id="soundToggle">🔊 Sound ON</button>
+            <h1>🔮 PIC16F84A</h1>
+            <p id="headerSubtitle">الدليل المستقبلي للمتحكم الدقيق</p>
+        </header>
+        <nav>
+            <ul id="navMenu"></ul>
+        </nav>
+        <div class="container" id="contentContainer"></div>
+        <footer id="footerContent"></footer>
+    </div>
+
+    <button class="chatbot-toggle" id="chatbotToggle">🤖</button>
+    <div id="aiChatbot">
+        <div class="chatbot-header">
+            <h3 style="color: #00ffff; margin: 0;">🤖 AI Assistant</h3>
+            <button style="background: none; border: none; color: #ff00ff; font-size: 1.5rem; cursor: pointer;" onclick="toggleChatbot()">✕</button>
+        </div>
+        <div class="chatbot-messages" id="chatMessages"></div>
+        <div class="chatbot-input">
+            <input type="text" id="chatInput" placeholder="Ask me anything..." />
+            <button class="code-btn" onclick="sendMessage()" style="margin-left: 10px;">Send</button>
+        </div>
+    </div>
+
+    <script>
+        let selectedLanguage = 'ar';
+        let currentScreen = 'language';
+        let isTransitioning = false;
+        let soundEnabled = true;
+        let currentTheme = 'cyberpunk';
+
+        function createParticles() {
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                document.body.appendChild(particle);
+            }
+        }
+        createParticles();
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            if (type === 'click') {
+                oscillator.frequency.value = 800;
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } else if (type === 'hover') {
+                oscillator.frequency.value = 600;
+                gainNode.gain.setValueAtTime(0.05, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.05);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.05);
+            }
+        }
+
+        document.getElementById('soundToggle').addEventListener('click', function() {
+            soundEnabled = !soundEnabled;
+            this.textContent = soundEnabled ? '🔊 Sound ON' : '🔇 Sound OFF';
+            playSound('click');
+        });
+
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                playSound('click');
+                document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const theme = this.getAttribute('data-theme');
+                document.body.className = selectedLanguage + ' theme-' + theme;
+                currentTheme = theme;
+            });
+        });
+
+        async function typewriterEffect(elementId, text, speed = 70) {
+            const element = document.getElementById(elementId);
+            element.textContent = '';
+            for (let i = 0; i < text.length; i++) {
+                element.textContent += text[i];
+                await new Promise(resolve => setTimeout(resolve, speed));
+            }
+        }
+
+        document.querySelectorAll('.language-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                if (isTransitioning) return;
+                playSound('click');
+                selectedLanguage = this.getAttribute('data-lang');
+                document.body.className = selectedLanguage + ' theme-' + currentTheme;
+                document.documentElement.setAttribute('lang', selectedLanguage);
+                document.documentElement.setAttribute('dir', selectedLanguage === 'ar' ? 'rtl' : 'ltr');
+                isTransitioning = true;
+                currentScreen = 'splash';
+                document.getElementById('languageScreen').classList.add('hide');
+                document.getElementById('splashScreen').classList.add('show');
+                setTimeout(() => isTransitioning = false, 1500);
+            });
+            btn.addEventListener('mouseenter', () => playSound('hover'));
+        });
+
+        document.addEventListener('click', function(e) {
+            if (isTransitioning || e.target.closest('.language-btn') || e.target.closest('nav a') || e.target.closest('.theme-btn') || e.target.closest('.sound-toggle')) return;
+            
+            if (currentScreen === 'splash') {
+                playSound('click');
+                isTransitioning = true;
+                currentScreen = 'intro';
+                document.getElementById('splashScreen').classList.add('hide');
+                document.getElementById('introScreen').classList.add('show');
+                
+                const names = {ar: 'حسام شاوش', en: 'Houssam Chaouche'};
+                const titles = {ar: 'بحث حول المتحكم الدقيق PIC16F84A', en: 'Research on PIC16F84A Microcontroller'};
+                
+                setTimeout(() => {
+                    typewriterEffect('authorName', names[selectedLanguage], 90);
+                }, 600);
+                setTimeout(() => {
+                    typewriterEffect('researchTitle', titles[selectedLanguage], 70);
+                }, 2000);
+                setTimeout(() => isTransitioning = false, 1500);
+                
+            } else if (currentScreen === 'intro') {
+                playSound('click');
+                isTransitioning = true;
+                currentScreen = 'main';
+                document.getElementById('introScreen').classList.add('hide');
+                document.getElementById('mainContent').classList.add('show');
+                loadContent();
+                setTimeout(() => isTransitioning = false, 1500);
+            }
+        });
+
+        function loadContent() {
+            const navItems = selectedLanguage === 'ar' 
+                ? ['نظرة عامة', 'المواصفات', 'المميزات', 'توزيع الأطراف', 'البنية', 'التطبيقات', 'البرمجة', 'المقارنة', 'البحث الشامل', 'الدائرة التفاعلية', 'محرر الأكواد', 'المختبر الافتراضي', 'التصورات البيانية', 'أداة المقارنة']
+                : ['Overview', 'Specifications', 'Features', 'Pinout', 'Architecture', 'Applications', 'Programming', 'Comparison', 'Comprehensive Research', 'Interactive Circuit', 'Code Editor', 'Virtual Lab', 'Data Visualization', 'Comparison Tool'];
+            
+            const navHTML = navItems.map((item, i) => {
+                const ids = ['overview', 'specs', 'features', 'pinout', 'architecture', 'applications', 'programming', 'comparison', 'comprehensive', 'interactiveCircuit', 'codePlayground', 'virtualLab', 'dataVisualization', 'comparisonTool'];
+                return `<li><a href="#${ids[i]}">${item}</a></li>`;
+            }).join('');
+            
+            document.getElementById('navMenu').innerHTML = navHTML;
+            document.getElementById('headerSubtitle').textContent = selectedLanguage === 'ar' ? 'الدليل المستقبلي للمتحكم الدقيق' : 'Futuristic Microcontroller Guide';
+            
+            const html = selectedLanguage === 'ar' ? getArabicContent() : getEnglishContent();
+            document.getElementById('contentContainer').innerHTML = html;
+            
+            document.getElementById('footerContent').innerHTML = selectedLanguage === 'ar'
+                ? '<p>© 2077 - الدليل المستقبلي الشامل لـ PIC16F84A | بحث تعليمي</p><p>تقديم: حسام شاوش</p>'
+                : '<p>© 2077 - Complete Futuristic Guide to PIC16F84A | Educational Research</p><p>Presented by: Houssam Chaouche</p>';
+            
+            attachSmoothScroll();
+            initializeInteractiveFeatures();
+        }
+
+        function attachSmoothScroll() {
+            document.querySelectorAll('nav a').forEach(anchor => {
+                anchor.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    playSound('click');
+                    const target = document.querySelector(this.getAttribute('href'));
+                    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+                anchor.addEventListener('mouseenter', () => playSound('hover'));
+            });
+        }
+
+        function initializeInteractiveFeatures() {
+            // Initialize Circuit Pins
+            document.querySelectorAll('.pin').forEach(pin => {
+                pin.addEventListener('click', function() {
+                    playSound('click');
+                    document.querySelectorAll('.pin').forEach(p => p.classList.remove('active'));
+                    this.classList.add('active');
+                    const info = document.querySelector('.pin-info');
+                    const pinData = this.getAttribute('data-pin');
+                    info.querySelector('h4').textContent = pinData;
+                    info.classList.add('show');
+                });
+                pin.addEventListener('mouseenter', () => playSound('hover'));
+            });
+
+            // Initialize LED Matrix
+            document.querySelectorAll('.led').forEach(led => {
+                led.addEventListener('click', function() {
+                    playSound('click');
+                    this.classList.toggle('on');
+                });
+            });
+
+            // Initialize Motor
+            const motorBtn = document.getElementById('motorBtn');
+            if (motorBtn) {
+                motorBtn.addEventListener('click', function() {
+                    playSound('click');
+                    const motor = document.querySelector('.motor-sim');
+                    motor.classList.toggle('running');
+                    this.textContent = motor.classList.contains('running') ? 
+                        (selectedLanguage === 'ar' ? '⏸ إيقاف' : '⏸ Stop') : 
+                        (selectedLanguage === 'ar' ? '▶ تشغيل' : '▶ Start');
+                });
+            }
+
+            // Initialize Sensor
+            const sensorRange = document.getElementById('sensorRange');
+            if (sensorRange) {
+                sensorRange.addEventListener('input', function() {
+                    document.getElementById('sensorValue').textContent = this.value + '°C';
+                });
+            }
+
+            // Initialize Code Runner
+            const runBtn = document.getElementById('runCodeBtn');
+            if (runBtn) {
+                runBtn.addEventListener('click', function() {
+                    playSound('click');
+                    const code = document.getElementById('codeInput').value;
+                    const output = document.getElementById('codeOutput');
+                    output.innerHTML = '<div style="color: #00ff00;">► ' + (selectedLanguage === 'ar' ? 'تشغيل الكود...' : 'Running code...') + '</div>';
+                    setTimeout(() => {
+                        output.innerHTML += '<div style="color: #00ffff;">► ' + (selectedLanguage === 'ar' ? 'تم التنفيذ بنجاح!' : 'Executed successfully!') + '</div>';
+                        output.innerHTML += '<div style="color: #ff00ff;">► Output: LED ON</div>';
+                    }, 1000);
+                });
+            }
+
+            // Initialize Comparison Filters
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    playSound('click');
+                    this.classList.toggle('active');
+                });
+            });
+        }
+
+        function toggleChatbot() {
+            playSound('click');
+            const chatbot = document.getElementById('aiChatbot');
+            chatbot.classList.toggle('show');
+        }
+
+        document.getElementById('chatbotToggle').addEventListener('click', toggleChatbot);
+
+        function sendMessage() {
+            playSound('click');
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            const messagesDiv = document.getElementById('chatMessages');
+            messagesDiv.innerHTML += `<div class="chat-message user">${message}</div>`;
+            input.value = '';
+
+            setTimeout(() => {
+                const responses = selectedLanguage === 'ar' ? [
+                    'PIC16F84A هو متحكم دقيق 8-بت رائع للمبتدئين!',
+                    'يمكنك برمجته باستخدام Assembly أو لغة C.',
+                    'يحتوي على 13 منفذ I/O قابل للبرمجة.',
+                    'ذاكرة Flash تسمح بإعادة البرمجة آلاف المرات!',
+                    'مثالي لمشاريع LED، المحركات، والحساسات.'
+                ] : [
+                    'PIC16F84A is an excellent 8-bit microcontroller for beginners!',
+                    'You can program it using Assembly or C language.',
+                    'It has 13 programmable I/O pins.',
+                    'Flash memory allows reprogramming thousands of times!',
+                    'Perfect for LED, motor, and sensor projects.'
+                ];
+                const response = responses[Math.floor(Math.random() * responses.length)];
+                messagesDiv.innerHTML += `<div class="chat-message bot">🤖 ${response}</div>`;
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }, 1000);
+        }
+
+        document.getElementById('chatInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        function getArabicContent() {
+            return `
+                <section id="overview"><h2>📌 نظرة عامة</h2><p><strong>PIC16F84A</strong> هو متحكم دقيق 8-بت من تطوير <strong>Microchip Technology</strong>. يعد من أشهر المتحكمات الدقيقة المستخدمة في المشاريع التعليمية والصناعية البسيطة.</p><p>تم تطوير PIC16F84A كتحسين للنسخة الأقدم PIC16F84، حيث يوفر أداءً أفضل ومميزات إضافية. يستخدم بكثرة في الجامعات والمدارس لتعليم الطلاب أساسيات الأنظمة المدمجة.</p></section>
+                
+                <section id="specs"><h2>⚙️ المواصفات التقنية</h2><div class="specs-grid"><div class="spec-card"><h4>حجم الكلمة</h4><p>8-بت</p></div><div class="spec-card"><h4>سرعة الساعة</h4><p>20 MHz</p></div><div class="spec-card"><h4>عدد الأطراف</h4><p>18 طرف</p></div><div class="spec-card"><h4>ذاكرة البرنامج</h4><p>1024 كلمة</p></div><div class="spec-card"><h4>ذاكرة البيانات</h4><p>68 بايت</p></div><div class="spec-card"><h4>ذاكرة EEPROM</h4><p>64 بايت</p></div></div><h3>جدول المواصفات:</h3><table><thead><tr><th>المواصفة</th><th>القيمة</th><th>ملاحظات</th></tr></thead><tbody><tr><td>معمارية المعالج</td><td>Harvard RISC</td><td>معالجة سريعة</td></tr><tr><td>عدد التعليمات</td><td>35 تعليمة</td><td>مجموعة بسيطة</td></tr><tr><td>الجهد المطلوب</td><td>2V - 6V</td><td>جهد منخفض</td></tr><tr><td>استهلاك التيار</td><td>0.5 - 2 mA</td><td>فعال جداً</td></tr></tbody></table></section>
+                
+                <section id="features"><h2>⭐ المميزات الرئيسية</h2><ul class="features-list"><li><strong>ذاكرة فلاش:</strong> قابلة للمسح والكتابة آلاف المرات</li><li><strong>ذاكرة EEPROM:</strong> تحتفظ بالبيانات بعد انقطاع الطاقة</li><li><strong>13 خط I/O:</strong> منافذ إدخال/إخراج متعددة</li><li><strong>مؤقتات قوية:</strong> TMR0 و TMR1</li><li><strong>Watch Dog Timer:</strong> مراقبة تنفيذ البرنامج</li><li><strong>استهلاك منخفض:</strong> مناسب للبطاريات</li></ul></section>
+                
+                <section id="pinout"><h2>📍 توزيع الأطراف</h2><p>يحتوي PIC16F84A على 18 طرف في حزمة DIP-18</p><table><thead><tr><th>الطرف</th><th>الاسم</th><th>النوع</th><th>الوصف</th></tr></thead><tbody><tr><td>1</td><td>MCLR</td><td>إدخال</td><td>إعادة التعيين</td></tr><tr><td>2-8</td><td>RA0-RA6</td><td>I/O</td><td>المنفذ A</td></tr><tr><td>9</td><td>GND</td><td>أرضي</td><td>الأرضي</td></tr><tr><td>10-17</td><td>RB0-RB7</td><td>I/O</td><td>المنفذ B</td></tr><tr><td>18</td><td>VDD</td><td>طاقة</td><td>الجهد الموجب</td></tr></tbody></table></section>
+                
+                <section id="architecture"><h2>🏗️ البنية الداخلية</h2><h3>معمارية هارفارد المعدلة</h3><p>يستخدم PIC16F84A معمارية هارفارد المعدلة التي تفصل ذاكرة البرنامج عن ذاكرة البيانات، مما يسمح بجلب التعليمة أثناء تنفيذ التعليمة السابقة.</p></section>
+                
+                <section id="applications"><h2>💡 التطبيقات</h2><h3>التطبيقات التعليمية:</h3><ul class="applications-list"><li>تعليم أساسيات الأنظمة المدمجة</li><li>مشاريع الطلاب في كليات الهندسة</li><li>التدريب على الدوائر الرقمية</li></ul><h3>التطبيقات الصناعية:</h3><ul class="applications-list"><li>أتمتة المصانع</li><li>أنظمة التحكم بالمحركات</li><li>مراقبة درجة الحرارة</li><li>أنظمة الإنذار والأمن</li></ul></section>
+                
+                <section id="programming"><h2>💻 البرمجة</h2><h3>لغات البرمجة:</h3><ul class="features-list"><li><strong>Assembly:</strong> لغة منخفضة المستوى</li><li><strong>لغة C:</strong> لغة عالية المستوى</li><li><strong>BASIC:</strong> لغة بسيطة للمبتدئين</li></ul></section>
+                
+                <section id="comparison"><h2>🔄 المقارنة</h2><table><thead><tr><th>المواصفة</th><th>PIC16F84A</th><th>ATmega328P</th><th>STM32F1</th></tr></thead><tbody><tr><td>حجم البيانات</td><td>8-بت</td><td>8-بت</td><td>32-بت</td></tr><tr><td>السرعة</td><td>20 MHz</td><td>20 MHz</td><td>72 MHz</td></tr><tr><td>Flash</td><td>1024 كلمة</td><td>32 KB</td><td>64-256 KB</td></tr><tr><td>RAM</td><td>68 بايت</td><td>2 KB</td><td>20 KB</td></tr></tbody></table></section>
+                
+                <section class="comprehensive-section" id="comprehensive"><h2>📚 البحث الشامل والمفصل</h2>
+                <div class="subsection"><h4>🎯 المقدمة</h4><p>ميكروكنترولر <strong>PIC16F84A</strong> يعتبر من أشهر الميكروكنترولرات في العالم. تم تطويره كتحسين للنسخة الأقدم PIC16F84 ويوفر أداءً أفضل ومميزات إضافية.</p></div>
+                
+                <h3>⚙️ المواصفات المتقدمة</h3>
+                <div class="subsection"><h4>معمارية المعالج</h4><ul><li><strong>نوع المعمارية:</strong> Harvard RISC - معمارية هارفارد المحسنة</li><li><strong>حجم الكلمة:</strong> 8 بت للبيانات و14 بت للبرنامج</li><li><strong>عدد التعليمات:</strong> 35 تعليمة فقط</li><li><strong>السرعة القصوى:</strong> 20 ميجاهرتز (5 ملايين تعليمة/ثانية)</li></ul></div>
+                
+                <div class="subsection"><h4>نظام الذاكرة</h4><ul><li><strong>ذاكرة البرنامج:</strong> 1024 كلمة Flash قابلة للمسح</li><li><strong>ذاكرة البيانات:</strong> 68 بايت RAM مقسمة إلى بنكات</li><li><strong>ذاكرة EEPROM:</strong> 64 بايت غير متطايرة</li><li><strong>إعادة الكتابة:</strong> 100,000 مرة للـ Flash و1,000,000 مرة للـ EEPROM</li></ul></div>
+                
+                <h3>🔌 الخصائص الكهربائية</h3>
+                <div class="subsection"><h4>المتطلبات الكهربائية</h4><ul><li><strong>جهد التشغيل:</strong> 2V إلى 6V (5V مثالياً)</li><li><strong>استهلاك التيار:</strong> 0.5 إلى 2 ميلي أمبير</li><li><strong>تيار السكون:</strong> 10-20 ميكرو أمبير فقط</li><li><strong>نطاق درجات الحرارة:</strong> -40°C إلى +85°C</li></ul></div>
+                
+                <h3>⭐ المميزات الفريدة</h3>
+                <div class="feature-grid">
+                    <div class="feature-card"><h4>ذاكرة فلاش</h4><p>قابلة للمسح والكتابة آلاف المرات</p></div>
+                    <div class="feature-card"><h4>ذاكرة EEPROM</h4><p>تحتفظ بالبيانات بعد انقطاع الطاقة</p></div>
+                    <div class="feature-card"><h4>13 خط I/O</h4><p>منافذ قابلة للبرمجة المستقلة</p></div>
+                    <div class="feature-card"><h4>مؤقتات قوية</h4><p>TMR0 و TMR1 مع prescaler</p></div>
+                    <div class="feature-card"><h4>Watch Dog Timer</h4><p>مراقبة تنفيذ البرنامج</p></div>
+                    <div class="feature-card"><h4>استهلاك منخفض</h4><p>مثالي للأجهزة التي تعمل على البطاريات</p></div>
+                </div>
+                
+                <h3>💡 التطبيقات الواسعة</h3>
+                <div class="subsection"><h4>التطبيقات التعليمية</h4><ul><li>تعليم أساسيات الأنظمة المدمجة</li><li>مشاريع الطلاب في الجامعات</li><li>التدريب على البرمجة منخفضة المستوى</li></ul></div>
+                
+                <div class="subsection"><h4>التطبيقات الصناعية</h4><ul><li>أتمتة المصانع والعمليات</li><li>أنظمة التحكم بالمحركات</li><li>أجهزة مراقبة الحرارة والرطوبة</li><li>أنظمة الإنذار والأمن</li></ul></div>
+                
+                <h3>🔄 المقارنة الشاملة</h3>
+                <table class="content-table"><thead><tr><th>المواصفة</th><th>PIC16F84A</th><th>ATmega328P</th><th>STM32F103</th></tr></thead><tbody><tr><td>حجم البيانات</td><td><strong>8-بت</strong></td><td>8-بت</td><td>32-بت</td></tr><tr><td>سرعة الساعة</td><td><strong>20 MHz</strong></td><td>20 MHz</td><td>72 MHz</td></tr><tr><td>ذاكرة Flash</td><td><strong>1024 كلمة</strong></td><td>32 KB</td><td>64-256 KB</td></tr><tr><td>RAM</td><td><strong>68 بايت</strong></td><td>2 KB</td><td>20 KB</td></tr><tr><td>عدد الأطراف</td><td><strong>18</strong></td><td>28</td><td>100+</td></tr></tbody></table>
+                
+                <h3>📌 الخلاصة</h3>
+                <div class="subsection"><p><strong>PIC16F84A</strong> هو خيار ممتاز للمبتدئين والطلاب. يجمع بين البساطة والقوة، بتكلفة منخفضة جداً وتوفر واسع. مثالي للمشاريع التعليمية وتعلم الأنظمة المدمجة!</p></div>
+                </section>
+
+                <section id="interactiveCircuit"><h2>🔌 الدائرة التفاعلية</h2><p>انقر على أي طرف لمعرفة وظيفته!</p>
+                <div class="circuit-container">
+                    <div class="chip">
+                        <div class="pin pin-left" style="top: 20px;" data-pin="Pin 1 - RA2">1</div>
+                        <div class="pin pin-left" style="top: 60px;" data-pin="Pin 2 - RA3">2</div>
+                        <div class="pin pin-left" style="top: 100px;" data-pin="Pin 3 - RA4/T0CKI">3</div>
+                        <div class="pin pin-left" style="top: 140px;" data-pin="Pin 4 - MCLR">4</div>
+                        <div class="pin pin-left" style="top: 180px;" data-pin="Pin 5 - VSS (GND)">5</div>
+                        <div class="pin pin-left" style="top: 220px;" data-pin="Pin 6 - RB0/INT">6</div>
+                        <div class="pin pin-left" style="top: 260px;" data-pin="Pin 7 - RB1">7</div>
+                        <div class="pin pin-left" style="top: 300px;" data-pin="Pin 8 - RB2">8</div>
+                        <div class="pin pin-left" style="top: 340px;" data-pin="Pin 9 - RB3">9</div>
+                        
+                        <div class="pin pin-right" style="top: 20px;" data-pin="Pin 18 - RA1">18</div>
+                        <div class="pin pin-right" style="top: 60px;" data-pin="Pin 17 - RA0">17</div>
+                        <div class="pin pin-right" style="top: 100px;" data-pin="Pin 16 - OSC1/CLKIN">16</div>
+                        <div class="pin pin-right" style="top: 140px;" data-pin="Pin 15 - OSC2/CLKOUT">15</div>
+                        <div class="pin pin-right" style="top: 180px;" data-pin="Pin 14 - VDD (+5V)">14</div>
+                        <div class="pin pin-right" style="top: 220px;" data-pin="Pin 13 - RB7">13</div>
+                        <div class="pin pin-right" style="top: 260px;" data-pin="Pin 12 - RB6">12</div>
+                        <div class="pin pin-right" style="top: 300px;" data-pin="Pin 11 - RB5">11</div>
+                        <div class="pin pin-right" style="top: 340px;" data-pin="Pin 10 - RB4">10</div>
+                        
+                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #00ffff; font-size: 1.5rem; font-weight: bold;">PIC16F84A</div>
+                    </div>
+                    <div class="pin-info">
+                        <h4 style="color: #00ffff; margin-bottom: 10px;">معلومات الطرف</h4>
+                        <p style="color: #ccc;">انقر على أي طرف لعرض معلوماته</p>
+                    </div>
+                </div></section>
+
+                <section id="codePlayground"><h2>💻 محرر الأكواد التفاعلي</h2><p>اكتب كود Assembly أو C وشاهد النتيجة!</p>
+                <div class="code-editor">
+                    <div class="editor-panel">
+                        <div class="editor-header">
+                            <span>📝 محرر الكود</span>
+                            <button class="code-btn" id="runCodeBtn">▶ تشغيل</button>
+                        </div>
+                        <textarea id="codeInput" placeholder="; اكتب كود Assembly هنا
+BSF PORTB, 0  ; تشغيل LED على RB0
+CALL DELAY    ; تأخير
+BCF PORTB, 0  ; إطفاء LED"></textarea>
+                    </div>
+                    <div class="editor-panel">
+                        <div class="editor-header">
+                            <span>📊 الناتج</span>
+                        </div>
+                        <div class="output-area" id="codeOutput">
+                            <div style="color: #888;">► جاهز للتنفيذ...</div>
+                        </div>
+                    </div>
+                </div></section>
+
+                <section id="virtualLab"><h2>🔬 المختبر الافتراضي</h2><p>جرب التحكم بالمكونات الإلكترونية!</p>
+                <div class="lab-grid">
+                    <div class="lab-component">
+                        <h3 style="color: #00ffff;">💡 مصفوفة LED</h3>
+                        <p>انقر على أي LED لتشغيله/إطفائه</p>
+                        <div class="led-matrix">
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                        </div>
+                    </div>
+                    <div class="lab-component">
+                        <h3 style="color: #00ffff;">⚙️ محاكي المحرك</h3>
+                        <div class="motor-sim"></div>
+                        <button class="code-btn" id="motorBtn" style="margin-top: 20px;">▶ تشغيل</button>
+                    </div>
+                    <div class="lab-component">
+                        <h3 style="color: #00ffff;">🌡️ حساس الحرارة</h3>
+                        <div class="sensor-display" id="sensorValue">25°C</div>
+                        <input type="range" id="sensorRange" min="0" max="100" value="25" style="width: 100%;">
+                    </div>
+                </div></section>
+
+                <section id="dataVisualization"><h2>📊 التصورات البيانية</h2><p>مقارنة الأداء بين المتحكمات المختلفة</p>
+                <div class="chart-container">
+                    <h3 style="color: #00ffff; margin-bottom: 20px;">سرعة المعالجة (MIPS)</h3>
+                    <div class="bar-chart">
+                        <div class="bar" style="height: 100px;"><div class="bar-value">5</div><div class="bar-label">PIC16F84A</div></div>
+                        <div class="bar" style="height: 100px;"><div class="bar-value">5</div><div class="bar-label">ATmega328P</div></div>
+                        <div class="bar" style="height: 180px;"><div class="bar-value">18</div><div class="bar-label">STM32F103</div></div>
+                        <div class="bar" style="height: 60px;"><div class="bar-value">3</div><div class="bar-label">Arduino Uno</div></div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3 style="color: #00ffff; margin-bottom: 20px;">حجم الذاكرة (KB)</h3>
+                    <div class="bar-chart">
+                        <div class="bar" style="height: 40px;"><div class="bar-value">1.75</div><div class="bar-label">PIC16F84A</div></div>
+                        <div class="bar" style="height: 160px;"><div class="bar-value">32</div><div class="bar-label">ATmega328P</div></div>
+                        <div class="bar" style="height: 240px;"><div class="bar-value">64</div><div class="bar-label">STM32F103</div></div>
+                        <div class="bar" style="height: 160px;"><div class="bar-value">32</div><div class="bar-label">Arduino Uno</div></div>
+                    </div>
+                </div></section>
+
+                <section id="comparisonTool"><h2>🔄 أداة المقارنة المتقدمة</h2><p>اختر المواصفات التي تريد مقارنتها</p>
+                <div class="comparison-filters">
+                    <button class="filter-btn active">السرعة</button>
+                    <button class="filter-btn active">الذاكرة</button>
+                    <button class="filter-btn">استهلاك الطاقة</button>
+                    <button class="filter-btn">السعر</button>
+                    <button class="filter-btn">سهولة البرمجة</button>
+                </div>
+                <table class="content-table">
+                    <thead><tr><th>المتحكم</th><th>السرعة</th><th>Flash</th><th>RAM</th><th>السعر</th><th>التقييم</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>PIC16F84A</strong></td><td>20 MHz</td><td>1.75 KB</td><td>68 B</td><td>$</td><td>⭐⭐⭐⭐</td></tr>
+                        <tr><td><strong>ATmega328P</strong></td><td>20 MHz</td><td>32 KB</td><td>2 KB</td><td>$</td><td>⭐⭐⭐⭐⭐</td></tr>
+                        <tr><td><strong>STM32F103</strong></td><td>72 MHz</td><td>64 KB</td><td>20 KB</td><td>$$</td><td>⭐⭐⭐⭐⭐</td></tr>
+                        <tr><td><strong>PIC16F877A</strong></td><td>20 MHz</td><td>14 KB</td><td>368 B</td><td>$</td><td>⭐⭐⭐⭐</td></tr>
+                    </tbody>
+                </table></section>
+            `;
+        }
+
+        function getEnglishContent() {
+            return `
+                <section id="overview"><h2>📌 Overview</h2><p><strong>PIC16F84A</strong> is an 8-bit microcontroller developed by <strong>Microchip Technology</strong>. It is one of the most popular microcontrollers used in educational and industrial projects.</p><p>Developed as an improvement to the older PIC16F84, offering better performance and additional features used widely in universities and schools.</p></section>
+                
+                <section id="specs"><h2>⚙️ Technical Specifications</h2><div class="specs-grid"><div class="spec-card"><h4>Word Size</h4><p>8-bit</p></div><div class="spec-card"><h4>Clock Speed</h4><p>20 MHz</p></div><div class="spec-card"><h4>Number of Pins</h4><p>18 pins</p></div><div class="spec-card"><h4>Program Memory</h4><p>1024 words</p></div><div class="spec-card"><h4>Data Memory</h4><p>68 bytes</p></div><div class="spec-card"><h4>EEPROM Memory</h4><p>64 bytes</p></div></div><h3>Specifications Table:</h3><table><thead><tr><th>Specification</th><th>Value</th><th>Notes</th></tr></thead><tbody><tr><td>Processor Architecture</td><td>Harvard RISC</td><td>Fast processing</td></tr><tr><td>Number of Instructions</td><td>35 instructions</td><td>Simple set</td></tr><tr><td>Required Voltage</td><td>2V - 6V</td><td>Low voltage</td></tr><tr><td>Current Consumption</td><td>0.5 - 2 mA</td><td>Efficient</td></tr></tbody></table></section>
+                
+                <section id="features"><h2>⭐ Key Features</h2><ul class="features-list"><li><strong>Flash Memory:</strong> Erasable and writable thousands of times</li><li><strong>EEPROM Memory:</strong> Retains data after power loss</li><li><strong>13 I/O Pins:</strong> Multiple input/output ports</li><li><strong>Powerful Timers:</strong> TMR0 and TMR1</li><li><strong>Watch Dog Timer:</strong> Program execution monitoring</li><li><strong>Low Consumption:</strong> Battery suitable</li></ul></section>
+                
+                <section id="pinout"><h2>📍 Pinout Distribution</h2><p>PIC16F84A has 18 pins in DIP-18 package</p><table><thead><tr><th>Pin</th><th>Name</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td>1</td><td>MCLR</td><td>Input</td><td>Reset</td></tr><tr><td>2-8</td><td>RA0-RA6</td><td>I/O</td><td>Port A</td></tr><tr><td>9</td><td>GND</td><td>Ground</td><td>Ground</td></tr><tr><td>10-17</td><td>RB0-RB7</td><td>I/O</td><td>Port B</td></tr><tr><td>18</td><td>VDD</td><td>Power</td><td>Positive Voltage</td></tr></tbody></table></section>
+                
+                <section id="architecture"><h2>🏗️ Internal Architecture</h2><h3>Modified Harvard Architecture</h3><p>Uses modified Harvard architecture separating program and data memory, allowing instruction fetch while executing previous instruction.</p></section>
+                
+                <section id="applications"><h2>💡 Applications</h2><h3>Educational Applications:</h3><ul class="applications-list"><li>Teaching embedded systems fundamentals</li><li>Student projects in engineering colleges</li><li>Digital circuit training</li></ul><h3>Industrial Applications:</h3><ul class="applications-list"><li>Factory automation</li><li>Motor control systems</li><li>Temperature monitoring</li><li>Alarm and security systems</li></ul></section>
+                
+                <section id="programming"><h2>💻 Programming</h2><h3>Programming Languages:</h3><ul class="features-list"><li><strong>Assembly:</strong> Low-level language</li><li><strong>C Language:</strong> High-level language</li><li><strong>BASIC:</strong> Simple language for beginners</li></ul></section>
+                
+                <section id="comparison"><h2>🔄 Comparison</h2><table><thead><tr><th>Specification</th><th>PIC16F84A</th><th>ATmega328P</th><th>STM32F1</th></tr></thead><tbody><tr><td>Data Size</td><td>8-bit</td><td>8-bit</td><td>32-bit</td></tr><tr><td>Speed</td><td>20 MHz</td><td>20 MHz</td><td>72 MHz</td></tr><tr><td>Flash</td><td>1024 words</td><td>32 KB</td><td>64-256 KB</td></tr><tr><td>RAM</td><td>68 bytes</td><td>2 KB</td><td>20 KB</td></tr></tbody></table></section>
+                
+                <section class="comprehensive-section" id="comprehensive"><h2>📚 Comprehensive Research</h2>
+                <div class="subsection"><h4>🎯 Introduction</h4><p>The <strong>PIC16F84A</strong> microcontroller is one of the most famous in the world. Developed as an improvement to the older PIC16F84, offering better performance and additional features.</p></div>
+                
+                <h3>⚙️ Advanced Specifications</h3>
+                <div class="subsection"><h4>Processor Architecture</h4><ul><li><strong>Architecture Type:</strong> Harvard RISC - Enhanced Harvard Architecture</li><li><strong>Word Size:</strong> 8-bit for data and 14-bit for program</li><li><strong>Number of Instructions:</strong> 35 instructions only</li><li><strong>Maximum Speed:</strong> 20 MHz (5 million instructions/second)</li></ul></div>
+                
+                <div class="subsection"><h4>Memory System</h4><ul><li><strong>Program Memory:</strong> 1024 words Flash erasable</li><li><strong>Data Memory:</strong> 68 bytes RAM in banks</li><li><strong>EEPROM Memory:</strong> 64 bytes non-volatile</li><li><strong>Rewrite Cycles:</strong> 100,000 for Flash, 1,000,000 for EEPROM</li></ul></div>
+                
+                <h3>🔌 Electrical Characteristics</h3>
+                <div class="subsection"><h4>Electrical Requirements</h4><ul><li><strong>Operating Voltage:</strong> 2V to 6V (5V ideal)</li><li><strong>Current Consumption:</strong> 0.5 to 2 milliamps</li><li><strong>Sleep Current:</strong> 10-20 microamps only</li><li><strong>Temperature Range:</strong> -40°C to +85°C</li></ul></div>
+                
+                <h3>⭐ Unique Features</h3>
+                <div class="feature-grid">
+                    <div class="feature-card"><h4>Flash Memory</h4><p>Erasable and writable thousands of times</p></div>
+                    <div class="feature-card"><h4>EEPROM Memory</h4><p>Retains data after power loss</p></div>
+                    <div class="feature-card"><h4>13 I/O Pins</h4><p>Independent programmable ports</p></div>
+                    <div class="feature-card"><h4>Powerful Timers</h4><p>TMR0 and TMR1 with prescaler</p></div>
+                    <div class="feature-card"><h4>Watch Dog Timer</h4><p>Program execution monitoring</p></div>
+                    <div class="feature-card"><h4>Low Consumption</h4><p>Ideal for battery-powered devices</p></div>
+                </div>
+                
+                <h3>💡 Wide Applications</h3>
+                <div class="subsection"><h4>Educational Applications</h4><ul><li>Teaching embedded systems fundamentals</li><li>University student projects</li><li>Low-level programming training</li></ul></div>
+                
+                <div class="subsection"><h4>Industrial Applications</h4><ul><li>Factory automation</li><li>Motor control systems</li><li>Temperature and humidity monitoring</li><li>Alarm and security systems</li></ul></div>
+                
+                <h3>🔄 Comprehensive Comparison</h3>
+                <table class="content-table"><thead><tr><th>Specification</th><th>PIC16F84A</th><th>ATmega328P</th><th>STM32F103</th></tr></thead><tbody><tr><td>Data Size</td><td><strong>8-bit</strong></td><td>8-bit</td><td>32-bit</td></tr><tr><td>Clock Speed</td><td><strong>20 MHz</strong></td><td>20 MHz</td><td>72 MHz</td></tr><tr><td>Flash Memory</td><td><strong>1024 words</strong></td><td>32 KB</td><td>64-256 KB</td></tr><tr><td>RAM</td><td><strong>68 bytes</strong></td><td>2 KB</td><td>20 KB</td></tr><tr><td>Number of Pins</td><td><strong>18</strong></td><td>28</td><td>100+</td></tr></tbody></table>
+                
+                <h3>📌 Conclusion</h3>
+                <div class="subsection"><p><strong>PIC16F84A</strong> is an excellent choice for beginners and students. It combines simplicity with power, at very low cost and wide availability. Perfect for educational projects and learning embedded systems!</p></div>
+                </section>
+
+                <section id="interactiveCircuit"><h2>🔌 Interactive Circuit</h2><p>Click on any pin to learn its function!</p>
+                <div class="circuit-container">
+                    <div class="chip">
+                        <div class="pin pin-left" style="top: 20px;" data-pin="Pin 1 - RA2">1</div>
+                        <div class="pin pin-left" style="top: 60px;" data-pin="Pin 2 - RA3">2</div>
+                        <div class="pin pin-left" style="top: 100px;" data-pin="Pin 3 - RA4/T0CKI">3</div>
+                        <div class="pin pin-left" style="top: 140px;" data-pin="Pin 4 - MCLR">4</div>
+                        <div class="pin pin-left" style="top: 180px;" data-pin="Pin 5 - VSS (GND)">5</div>
+                        <div class="pin pin-left" style="top: 220px;" data-pin="Pin 6 - RB0/INT">6</div>
+                        <div class="pin pin-left" style="top: 260px;" data-pin="Pin 7 - RB1">7</div>
+                        <div class="pin pin-left" style="top: 300px;" data-pin="Pin 8 - RB2">8</div>
+                        <div class="pin pin-left" style="top: 340px;" data-pin="Pin 9 - RB3">9</div>
+                        
+                        <div class="pin pin-right" style="top: 20px;" data-pin="Pin 18 - RA1">18</div>
+                        <div class="pin pin-right" style="top: 60px;" data-pin="Pin 17 - RA0">17</div>
+                        <div class="pin pin-right" style="top: 100px;" data-pin="Pin 16 - OSC1/CLKIN">16</div>
+                        <div class="pin pin-right" style="top: 140px;" data-pin="Pin 15 - OSC2/CLKOUT">15</div>
+                        <div class="pin pin-right" style="top: 180px;" data-pin="Pin 14 - VDD (+5V)">14</div>
+                        <div class="pin pin-right" style="top: 220px;" data-pin="Pin 13 - RB7">13</div>
+                        <div class="pin pin-right" style="top: 260px;" data-pin="Pin 12 - RB6">12</div>
+                        <div class="pin pin-right" style="top: 300px;" data-pin="Pin 11 - RB5">11</div>
+                        <div class="pin pin-right" style="top: 340px;" data-pin="Pin 10 - RB4">10</div>
+                        
+                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #00ffff; font-size: 1.5rem; font-weight: bold;">PIC16F84A</div>
+                    </div>
+                    <div class="pin-info">
+                        <h4 style="color: #00ffff; margin-bottom: 10px;">Pin Information</h4>
+                        <p style="color: #ccc;">Click on any pin to view its details</p>
+                    </div>
+                </div></section>
+
+                <section id="codePlayground"><h2>💻 Interactive Code Editor</h2><p>Write Assembly or C code and see the result!</p>
+                <div class="code-editor">
+                    <div class="editor-panel">
+                        <div class="editor-header">
+                            <span>📝 Code Editor</span>
+                            <button class="code-btn" id="runCodeBtn">▶ Run</button>
+                        </div>
+                        <textarea id="codeInput" placeholder="; Write Assembly code here
+BSF PORTB, 0  ; Turn on LED on RB0
+CALL DELAY    ; Delay
+BCF PORTB, 0  ; Turn off LED"></textarea>
+                    </div>
+                    <div class="editor-panel">
+                        <div class="editor-header">
+                            <span>📊 Output</span>
+                        </div>
+                        <div class="output-area" id="codeOutput">
+                            <div style="color: #888;">► Ready to execute...</div>
+                        </div>
+                    </div>
+                </div></section>
+
+                <section id="virtualLab"><h2>🔬 Virtual Laboratory</h2><p>Try controlling electronic components!</p>
+                <div class="lab-grid">
+                    <div class="lab-component">
+                        <h3 style="color: #00ffff;">💡 LED Matrix</h3>
+                        <p>Click any LED to turn it on/off</p>
+                        <div class="led-matrix">
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                            <div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div>
+                        </div>
+                    </div>
+                    <div class="lab-component">
+                        <h3 style="color: #00ffff;">⚙️ Motor Simulator</h3>
+                        <div class="motor-sim"></div>
+                        <button class="code-btn" id="motorBtn" style="margin-top: 20px;">▶ Start</button>
+                    </div>
+                    <div class="lab-component">
+                        <h3 style="color: #00ffff;">🌡️ Temperature Sensor</h3>
+                        <div class="sensor-display" id="sensorValue">25°C</div>
+                        <input type="range" id="sensorRange" min="0" max="100" value="25" style="width: 100%;">
+                    </div>
+                </div></section>
+
+                <section id="dataVisualization"><h2>📊 Data Visualization</h2><p>Performance comparison between different microcontrollers</p>
+                <div class="chart-container">
+                    <h3 style="color: #00ffff; margin-bottom: 20px;">Processing Speed (MIPS)</h3>
+                    <div class="bar-chart">
+                        <div class="bar" style="height: 100px;"><div class="bar-value">5</div><div class="bar-label">PIC16F84A</div></div>
+                        <div class="bar" style="height: 100px;"><div class="bar-value">5</div><div class="bar-label">ATmega328P</div></div>
+                        <div class="bar" style="height: 180px;"><div class="bar-value">18</div><div class="bar-label">STM32F103</div></div>
+                        <div class="bar" style="height: 60px;"><div class="bar-value">3</div><div class="bar-label">Arduino Uno</div></div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3 style="color: #00ffff; margin-bottom: 20px;">Memory Size (KB)</h3>
+                    <div class="bar-chart">
+                        <div class="bar" style="height: 40px;"><div class="bar-value">1.75</div><div class="bar-label">PIC16F84A</div></div>
+                        <div class="bar" style="height: 160px;"><div class="bar-value">32</div><div class="bar-label">ATmega328P</div></div>
+                        <div class="bar" style="height: 240px;"><div class="bar-value">64</div><div class="bar-label">STM32F103</div></div>
+                        <div class="bar" style="height: 160px;"><div class="bar-value">32</div><div class="bar-label">Arduino Uno</div></div>
+                    </div>
+                </div></section>
+
+                <section id="comparisonTool"><h2>🔄 Advanced Comparison Tool</h2><p>Select the specifications you want to compare</p>
+                <div class="comparison-filters">
+                    <button class="filter-btn active">Speed</button>
+                    <button class="filter-btn active">Memory</button>
+                    <button class="filter-btn">Power Consumption</button>
+                    <button class="filter-btn">Price</button>
+                    <button class="filter-btn">Ease of Programming</button>
+                </div>
+                <table class="content-table">
+                    <thead><tr><th>Microcontroller</th><th>Speed</th><th>Flash</th><th>RAM</th><th>Price</th><th>Rating</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>PIC16F84A</strong></td><td>20 MHz</td><td>1.75 KB</td><td>68 B</td><td>$</td><td>⭐⭐⭐⭐</td></tr>
+                        <tr><td><strong>ATmega328P</strong></td><td>20 MHz</td><td>32 KB</td><td>2 KB</td><td>$</td><td>⭐⭐⭐⭐⭐</td></tr>
+                        <tr><td><strong>STM32F103</strong></td><td>72 MHz</td><td>64 KB</td><td>20 KB</td><td>$$</td><td>⭐⭐⭐⭐⭐</td></tr>
+                        <tr><td><strong>PIC16F877A</strong></td><td>20 MHz</td><td>14 KB</td><td>368 B</td><td>$</td><td>⭐⭐⭐⭐</td></tr>
+                    </tbody>
+                </table></section>
+            `;
+        }
+    </script>
+</body>
+</html>
